@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium Quiz · टूर्नामेंट और प्रैक्टिस ऐप</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", sans-serif;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top, #2a1066 0%, #130730 58%, #070314 100%);
+      color: #ffffff;
+    }
+
+    .app-shell {
+      width: 100%;
+      min-height: 100vh;
+      padding: 18px 14px 36px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+    }
+
+    .violet-card {
+      width: 100%;
+      background: rgba(29, 16, 70, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 20px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .welcome-box {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .gold-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      color: #facc15;
+      letter-spacing: 0.2px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-live-red {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #ffffff;
+    }
+
+    .btn-insta-pink {
+      background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+      color: #ffffff;
+    }
+
+    .btn-wa-green {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+    }
+
+    .btn-free-gold {
+      background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+      color: #160933;
+    }
+
+    .btn-subtle {
+      width: 100%;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f3e8ff;
+      cursor: pointer;
+    }
+
+    .btn-subtle:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(13, 7, 34, 0.9);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+
+    .option-btn.selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.2);
+      color: #fef08a;
+    }
+
+    .field-input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(10, 5, 26, 0.92);
+      color: #ffffff;
+      padding: 11px 13px;
+      font-size: 14px;
+    }
+
+    .message-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 420px;
+      background: #140933;
+      color: #fef08a;
+      border: 1px solid #facc15;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      z-index: 9999;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="appRoot" class="app-container"></div>
+  </div>
+  <div id="messageBanner" class="message-banner hidden"></div>
+
+  <script>
+    // 0 = Sunday, 3 = Wednesday, 5 = Friday
+    const ALLOWED_LIVE_DAYS = [0, 3, 5];
+    const DAY_NAMES_HI = {
+      0: "रविवार",
+      1: "सोमवार",
+      2: "मंगलवार",
+      3: "बुधवार",
+      4: "गुरुवार",
+      5: "शुक्रवार",
+      6: "शनिवार"
+    };
+
+    const ADMIN_PIN = "9135";
+    const INSTAGRAM_LINK = "https://instagram.com/pritam_here_10";
+    const WHATSAPP_LINK = "https://wa.me/919631639997";
+    const STORAGE_KEY = "premium_quiz_tournament_state_v1";
+    const DEVICE_KEY = "premium_quiz_device_id_v1";
+
+    const SAMPLE_QUESTIONS = [
+      {
+        q: "प्रकाश संश्लेषण के लिए पौधों को मुख्य रूप से किस गैस की आवश्यकता होती है?",
+        opts: ["कार्बन डाइऑक्साइड (CO₂)", "नाइट्रोजन (N₂)", "ऑक्सीजन (O₂)", "हीलियम (He)"],
+        ans: 0
+      },
+      {
+        q: "जीव विज्ञान में 'कोशिका का पावरहाउस' किसे कहा जाता है?",
+        opts: ["राइबोसोम", "माइटोकॉन्ड्रिया", "लाइसोसोम", "गॉल्जीकाय"],
+        ans: 1
+      },
+      {
+        q: "जल का रासायनिक सूत्र क्या है?",
+        opts: ["CO₂", "NaCl", "H₂O", "H₂SO₄"],
+        ans: 2
+      },
+      {
+        q: "समकोण त्रिभुज में 90° के सामने वाली भुजा को क्या कहते हैं?",
+        opts: ["आधार", "लंब", "कर्ण", "परिमाप"],
+        ans: 2
+      },
+      {
+        q: "मनुष्य के हृदय में कितने कक्ष होते हैं?",
+        opts: ["2", "3", "4", "6"],
+        ans: 2
+      }
+    ];
+
+    /**
+     * Retrieves or generates a persistent device ID stored in localStorage.
+     */
+    function getOrCreateDeviceId() {
+      try {
+        let devId = localStorage.getItem(DEVICE_KEY);
+        if (!devId) {
+          devId = "DEV-" + Math.random().toString(36).substring(2, 9).toUpperCase();
+          localStorage.setItem(DEVICE_KEY, devId);
+        }
+        return devId;
+      } catch (err) {
+        return "DEV-LOCAL";
+      }
+    }
+
+    /**
+     * Loads tournament settings and session lock data from localStorage.
+     */
+    function loadSettings() {
+      const currentDeviceId = getOrCreateDeviceId();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            liveEnabled: parsed.liveEnabled !== false,
+            liveDurationMinutes: Number(parsed.liveDurationMinutes) > 0 ? Number(parsed.liveDurationMinutes) : 30,
+            sessionCode: typeof parsed.sessionCode === "string" ? parsed.sessionCode : "LIVE9135",
+            lockedDeviceId: typeof parsed.lockedDeviceId === "string" && parsed.lockedDeviceId ? parsed.lockedDeviceId : currentDeviceId,
+            lastScore: parsed.lastScore || null
+          };
+        }
+      } catch (err) {
+        // Fallback if JSON parsing fails
+      }
+
+      return {
+        liveEnabled: true,
+        liveDurationMinutes: 30,
+        sessionCode: "LIVE9135",
+        lockedDeviceId: currentDeviceId,
+        lastScore: null
+      };
+    }
+
+    let settings = loadSettings();
+
+    /**
+     * Persists settings safely to localStorage.
+     */
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      } catch (err) {
+        showBanner("⚠️ ब्राउज़र स्टोरेज में सेव करने में समस्या आई।");
+      }
+    }
+
+    const appState = {
+      screen: "home", // home | liveGate | quiz | result | adminLogin | adminPanel
+      mode: "free", // live | free
+      selectedClass: "12th",
+      tapCount: 0,
+      lastTapAt: 0,
+      qIndex: 0,
+      answers: {},
+      secondsLeft: 0,
+      timerInterval: null
+    };
+
+    const appRoot = document.getElementById("appRoot");
+    const messageBanner = document.getElementById("messageBanner");
+    let bannerTimer = null;
+
+    /**
+     * Displays a non-blocking notification banner instead of native alert().
+     */
+    function showBanner(text) {
+      if (!messageBanner) return;
+      messageBanner.textContent = text;
+      messageBanner.classList.remove("hidden");
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        messageBanner.classList.add("hidden");
+      }, 3600);
+    }
+
+    /**
+     * Stops any active quiz countdown interval.
+     */
+    function clearQuizTimer() {
+      if (appState.timerInterval) {
+        clearInterval(appState.timerInterval);
+        appState.timerInterval = null;
+      }
+    }
+
+    /**
+     * Formats seconds into MM:SS.
+     */
+    function formatSeconds(sec) {
+      const safe = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(safe / 60).toString().padStart(2, "0");
+      const remSecs = (safe % 60).toString().padStart(2, "0");
+      return `${mins}:${remSecs}`;
+    }
+
+    /**
+     * Checks whether today is Sunday (0), Wednesday (3), or Friday (5).
+     */
+    function getScheduleStatus() {
+      const dayIndex = new Date().getDay();
+      const dayAllowed = ALLOWED_LIVE_DAYS.includes(dayIndex);
+      return {
+        dayIndex,
+        dayName: DAY_NAMES_HI[dayIndex] || "आज",
+        dayAllowed,
+        liveAvailable: dayAllowed && settings.liveEnabled
+      };
+    }
+
+    /**
+     * Builds question set: 35 questions for free test, 20 questions for live test.
+     */
+    function buildQuestionList(mode) {
+      const total = mode === "free" ? 35 : 20;
+      return Array.from({ length: total }, (_, idx) => {
+        const template = SAMPLE_QUESTIONS[idx % SAMPLE_QUESTIONS.length];
+        return {
+          q: `[${appState.selectedClass} · ${mode === "live" ? "लाइव" : "फ़्री"}] सवाल ${idx + 1}/${total}: ${template.q}`,
+          opts: template.opts,
+          ans: template.ans
+        };
+      });
+    }
+
+    /**
+     * Handles triple-tap on the welcome card to open the admin PIN screen.
+     */
+    function handleWelcomeCardTap() {
+      const now = Date.now();
+      if (now - appState.lastTapAt < 750) {
+        appState.tapCount += 1;
+      } else {
+        appState.tapCount = 1;
+      }
+      appState.lastTapAt = now;
+
+      if (appState.tapCount >= 3) {
+        appState.tapCount = 0;
+        clearQuizTimer();
+        appState.screen = "adminLogin";
+        renderApp();
+        showBanner("🛡️ Admin PIN स्क्रीन खुली (PIN: 9135)");
+      }
+    }
+
+    /**
+     * Enforces Sunday/Wednesday/Friday live test availability before opening the live gate.
+     */
+    function handleLiveJoinClick() {
+      const schedule = getScheduleStatus();
+      if (!schedule.dayAllowed) {
+        showBanner(
+          `📅 आज ${schedule.dayName} है — लाइव टेस्ट केवल रविवार, बुधवार और शुक्रवार को ही चलता है। फ़्री टेस्ट कभी भी दें!`
+        );
+        return;
+      }
+      if (!settings.liveEnabled) {
+        showBanner("🔒 एडमिन द्वारा अभी लाइव टेस्ट बंद किया गया है।");
+        return;
+      }
+      appState.mode = "live";
+      appState.screen = "liveGate";
+      renderApp();
+    }
+
+    /**
+     * Starts a live or free quiz session with countdown timer.
+     */
+    function startQuiz(mode) {
+      clearQuizTimer();
+      appState.mode = mode;
+      appState.qIndex = 0;
+      appState.answers = {};
+      appState.secondsLeft = mode === "live" ? settings.liveDurationMinutes * 60 : 15 * 60;
+      appState.screen = "quiz";
+
+      appState.timerInterval = setInterval(() => {
+        appState.secondsLeft -= 1;
+        if (appState.secondsLeft <= 0) {
+          submitQuiz();
+        } else {
+          const timerEl = document.getElementById("quizTimerBadge");
+          if (timerEl) timerEl.textContent = formatSeconds(appState.secondsLeft);
+        }
+      }, 1000);
+
+      renderApp();
+    }
+
+    /**
+     * Evaluates answers and transitions to the score result screen.
+     */
+    function submitQuiz() {
+      clearQuizTimer();
+      const questions = buildQuestionList(appState.mode);
+      let correct = 0;
+      let wrong = 0;
+
+      questions.forEach((item, idx) => {
+        if (appState.answers[idx] !== undefined) {
+          if (appState.answers[idx] === item.ans) correct += 1;
+          else wrong += 1;
+        }
+      });
+
+      settings.lastScore = {
+        mode: appState.mode,
+        cls: appState.selectedClass,
+        correct,
+        wrong,
+        total: questions.length,
+        timestamp: new Date().toLocaleString("hi-IN")
+      };
+      saveSettings();
+      appState.screen = "result";
+      renderApp();
+    }
+
+    /**
+     * Renders the Home screen with the welcome card and four primary action buttons.
+     */
+    function renderHomeScreen() {
+      const schedule = getScheduleStatus();
+
+      return `
+        <div id="welcomeCard" class="violet-card welcome-box">
+          <div class="gold-kicker">✦ Premium Quiz · 10th & 12th</div>
+          <h1 class="text-2xl font-black text-white mt-1">स्वागत है</h1>
+          <p class="text-xs text-purple-200 mt-1">नीचे से अपना विकल्प चुनें</p>
+          <div class="mt-3 pt-2.5 border-t border-amber-400/20 text-[11px] text-purple-200">
+            <div>आज का दिन: <b class="text-amber-300">${schedule.dayName}</b> · लाइव टेस्ट दिन: <b class="text-amber-300">रवि · बुध · शुक्र</b></div>
+            <div class="mt-1 font-bold ${schedule.liveAvailable ? "text-emerald-300" : "text-rose-300"}">
+              ${schedule.liveAvailable ? "✅ आज लाइव टेस्ट उपलब्ध है" : "🔒 आज लाइव टेस्ट बंद है (फ़्री टेस्ट खुला है)"}
+            </div>
+          </div>
+        </div>
+
+        <div class="violet-card space-y-3">
+          <button type="button" id="joinLiveBtn" class="action-btn btn-live-red">
+            🔥 जॉइन लाइव टेस्ट (12th / 10th)
+          </button>
+
+          <a href="${INSTAGRAM_LINK}" target="_blank" rel="noopener noreferrer" class="action-btn btn-insta-pink">
+            📷 Instagram (@pritam_here_10)
+          </a>
+
+          <a href="${WHATSAPP_LINK}" target="_blank" rel="noopener noreferrer" class="action-btn btn-wa-green">
+            💬 WhatsApp (+91 9631639997)
+          </a>
+
+          <button type="button" id="freeTestBtn" class="action-btn btn-free-gold">
+            🆓 फ़्री टेस्ट (35 सवाल · 10th & 12th)
+          </button>
+        </div>
+
+        ${
+          !schedule.dayAllowed
+            ? `
+              <div class="violet-card py-3 text-center text-xs text-amber-200 border-amber-400/40">
+                🗓️ आज <b>${schedule.dayName}</b> है। लाइव टेस्ट केवल <b>रविवार, बुधवार और शुक्रवार</b> को खुलेगा। आप <b>फ़्री टेस्ट (35 सवाल)</b> कभी भी दे सकते हैं।
+              </div>
+            `
+            : ""
+        }
+
+        ${
+          settings.lastScore
+            ? `
+              <div class="violet-card py-3 text-xs text-purple-100">
+                <div class="font-bold text-amber-300">🏆 पिछला स्कोर (${settings.lastScore.mode === "live" ? "लाइव" : "फ़्री"} · ${settings.lastScore.cls})</div>
+                <div class="mt-1">सही: <b>${settings.lastScore.correct} / ${settings.lastScore.total}</b> · ${settings.lastScore.timestamp}</div>
+              </div>
+            `
+            : ""
+        }
+      `;
+    }
+
+    function bindHomeEvents() {
+      const welcomeCard = document.getElementById("welcomeCard");
+      if (welcomeCard) {
+        welcomeCard.addEventListener("click", handleWelcomeCardTap);
+      }
+
+      const joinLiveBtn = document.getElementById("joinLiveBtn");
+      if (joinLiveBtn) {
+        joinLiveBtn.addEventListener("click", handleLiveJoinClick);
+      }
+
+      const freeTestBtn = document.getElementById("freeTestBtn");
+      if (freeTestBtn) {
+        freeTestBtn.addEventListener("click", () => {
+          startQuiz("free");
+        });
+      }
+    }
+
+    /**
+     * Renders the Live Test Gate with device ID lock status and session code input.
+     */
+    function renderLiveGateScreen() {
+      const currentDeviceId = getOrCreateDeviceId();
+      const isDeviceMatched = settings.lockedDeviceId === currentDeviceId;
+
+      return `
+        <div class="violet-card space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="gold-kicker">🔐 LIVE TEST GATE</span>
+            <button type="button" id="gateBackBtn" class="text-xs font-bold text-amber-300 underline bg-transparent border-0 cursor-pointer">
+              ← वापस
+            </button>
+          </div>
+
+          <h2 class="text-lg font-black text-white">लाइव टेस्ट एंट्री</h2>
+
+          <div class="rounded-xl bg-black/35 border border-white/10 p-3 text-xs space-y-1">
+            <div>वर्तमान डिवाइस ID: <b class="text-amber-300">${currentDeviceId}</b></div>
+            <div>लॉक्ड डिवाइस ID: <b class="text-amber-300">${settings.lockedDeviceId}</b></div>
+            <div>लॉक स्थिति: <b class="${isDeviceMatched ? "text-emerald-300" : "text-rose-400"}">${isDeviceMatched ? "अनुमत डिवाइस (Matched)" : "अमान्य डिवाइस (Locked to Another Device)"}</b></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" data-class="12th" class="btn-subtle ${appState.selectedClass === "12th" ? "border-amber-400 text-amber-300" : ""}">
+              12th क्लास
+            </button>
+            <button type="button" data-class="10th" class="btn-subtle ${appState.selectedClass === "10th" ? "border-amber-400 text-amber-300" : ""}">
+              10th क्लास
+            </button>
+          </div>
+
+          <div>
+            <label for="sessionCodeInput" class="block text-xs font-bold text-amber-200 mb-1">सेशन कोड डालें</label>
+            <input id="sessionCodeInput" type="text" class="field-input" placeholder="सेशन कोड दर्ज करें" />
+          </div>
+
+          <button type="button" id="startLiveNowBtn" class="action-btn btn-live-red">
+            ▶ लाइव टेस्ट शुरू करें (${settings.liveDurationMinutes} मिनट)
+          </button>
+        </div>
+      `;
+    }
+
+    function bindLiveGateEvents() {
+      const backBtn = document.getElementById("gateBackBtn");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          appState.screen = "home";
+          renderApp();
+        });
+      }
+
+      document.querySelectorAll("[data-class]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          appState.selectedClass = btn.getAttribute("data-class") || "12th";
+          renderApp();
+        });
+      });
+
+      const startBtn = document.getElementById("startLiveNowBtn");
+      if (startBtn) {
+        startBtn.addEventListener("click", () => {
+          const currentDeviceId = getOrCreateDeviceId();
+          if (settings.lockedDeviceId !== currentDeviceId) {
+            showBanner("🚫 यह सेशन किसी अन्य डिवाइस पर लॉक है! एडमिन से डिवाइस रीसेट कराएँ।");
+            return;
+          }
+
+          const codeInput = document.getElementById("sessionCodeInput");
+          const enteredCode = codeInput ? codeInput.value.trim() : "";
+          if (!enteredCode || enteredCode !== settings.sessionCode) {
+            showBanner("❌ गलत सेशन कोड! कृपया सही सेशन कोड डालें।");
+            return;
+          }
+
+          startQuiz("live");
+        });
+      }
+    }
+
+    /**
+     * Renders the active Quiz screen with countdown timer and navigation.
+     */
+    function renderQuizScreen() {
+      const questions = buildQuestionList(appState.mode);
+      const currentQ = questions[appState.qIndex] || questions[0];
+      const selectedOpt = appState.answers[appState.qIndex];
+
+      return `
+        <div class="violet-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="gold-kicker">${appState.mode === "live" ? "🔥 LIVE TEST" : "🆓 FREE TEST"} (${appState.selectedClass})</span>
+            <span id="quizTimerBadge" class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-xs font-black text-rose-200">
+              ${formatSeconds(appState.secondsLeft)}
+            </span>
+          </div>
+
+          <div class="text-xs text-purple-200 mb-2">
+            सवाल ${appState.qIndex + 1} / ${questions.length}
+          </div>
+
+          <h2 class="text-sm font-extrabold text-white mb-3 leading-relaxed">${currentQ.q}</h2>
+
+          <div>
+            ${currentQ.opts
+              .map(
+                (opt, idx) => `
+                  <button type="button" data-option="${idx}" class="option-btn ${selectedOpt === idx ? "selected" : ""}">
+                    ${String.fromCharCode(65 + idx)}. ${opt}
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
+
+          <div class="flex gap-2 mt-3">
+            <button type="button" id="prevQuestionBtn" class="btn-subtle" ${appState.qIndex === 0 ? "disabled" : ""}>
+              ← पिछला
+            </button>
+            ${
+              appState.qIndex < questions.length - 1
+                ? `<button type="button" id="nextQuestionBtn" class="action-btn btn-free-gold">अगला →</button>`
+                : `<button type="button" id="submitQuizBtn" class="action-btn btn-wa-green">सबमिट करें ✓</button>`
+            }
+          </div>
+        </div>
+
+        <button type="button" id="quitQuizBtn" class="btn-subtle">
+          ✕ होम पेज पर वापस जाएं
+        </button>
+      `;
+    }
+
+    function bindQuizEvents() {
+      document.querySelectorAll("[data-option]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-option"));
+          appState.answers[appState.qIndex] = idx;
+          renderApp();
+        });
+      });
+
+      const prevBtn = document.getElementById("prevQuestionBtn");
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          if (appState.qIndex > 0) {
+            appState.qIndex -= 1;
+            renderApp();
+          }
+        });
+      }
+
+      const nextBtn = document.getElementById("nextQuestionBtn");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          appState.qIndex += 1;
+          renderApp();
+        });
+      }
+
+      const submitBtn = document.getElementById("submitQuizBtn");
+      if (submitBtn) {
+        submitBtn.addEventListener("click", submitQuiz);
+      }
+
+      const quitBtn = document.getElementById("quitQuizBtn");
+      if (quitBtn) {
+        quitBtn.addEventListener("click", () => {
+          clearQuizTimer();
+          appState.screen = "home";
+          renderApp();
+        });
+      }
+    }
+
+    /**
+     * Renders the Score Result screen.
+     */
+    function renderResultScreen() {
+      const scoreData = settings.lastScore || {
+        mode: appState.mode,
+        cls: appState.selectedClass,
+        correct: 0,
+        wrong: 0,
+        total: 35
+      };
+
+      return `
+        <div class="violet-card text-center space-y-2">
+          <div class="gold-kicker">🏆 टेस्ट परिणाम (${scoreData.cls})</div>
+          <div class="text-3xl font-black text-amber-300 mt-1">${scoreData.correct} / ${scoreData.total}</div>
+          <div class="text-xs text-purple-200">
+            सही: <b class="text-emerald-300">${scoreData.correct}</b> · गलत: <b class="text-rose-300">${scoreData.wrong}</b>
+          </div>
+          <button type="button" id="resultBackHomeBtn" class="action-btn btn-free-gold mt-4">
+            होम पेज पर जाएं
+          </button>
+        </div>
+      `;
+    }
+
+    function bindResultEvents() {
+      const homeBtn = document.getElementById("resultBackHomeBtn");
+      if (homeBtn) {
+        homeBtn.addEventListener("click", () => {
+          appState.screen = "home";
+          renderApp();
+        });
+      }
+    }
+
+    /**
+     * Renders the 3-tap Admin PIN screen (PIN: 9135).
+     */
+    function renderAdminLoginScreen() {
+      return `
+        <div class="violet-card space-y-3">
+          <div class="gold-kicker">🛡️ 3-TAP ADMIN GATE</div>
+          <h2 class="text-lg font-black text-white">एडमिन PIN दर्ज करें</h2>
+          <input
+            id="adminPinInput"
+            type="password"
+            maxlength="4"
+            inputmode="numeric"
+            placeholder="4 अंकों का PIN डालें"
+            class="field-input"
+          />
+          <button type="button" id="unlockAdminBtn" class="action-btn btn-free-gold">
+            अनलॉक करें
+          </button>
+          <button type="button" id="cancelAdminLoginBtn" class="btn-subtle">
+            रद्द करें
+          </button>
+        </div>
+      `;
+    }
+
+    function bindAdminLoginEvents() {
+      const unlockBtn = document.getElementById("unlockAdminBtn");
+      if (unlockBtn) {
+        unlockBtn.addEventListener("click", () => {
+          const pinInput = document.getElementById("adminPinInput");
+          const enteredPin = pinInput ? pinInput.value.trim() : "";
+          if (enteredPin === ADMIN_PIN) {
+            appState.screen = "adminPanel";
+            renderApp();
+            showBanner("✅ एडमिन पैनल खुल गया!");
+          } else {
+            showBanner("❌ गलत PIN! कृपया सही PIN दर्ज करें।");
+          }
+        });
+      }
+
+      const cancelBtn = document.getElementById("cancelAdminLoginBtn");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+          appState.screen = "home";
+          renderApp();
+        });
+      }
+    }
+
+    /**
+     * Renders the Admin Control Panel to toggle live availability, set duration & session code, or lock device.
+     */
+    function renderAdminPanelScreen() {
+      const currentDeviceId = getOrCreateDeviceId();
+
+      return `
+        <div class="violet-card space-y-3">
+          <div class="gold-kicker">⚙️ ADMIN CONTROL PANEL</div>
+          <h2 class="text-base font-black text-white">लाइव टेस्ट व डिवाइस सेटिंग्स</h2>
+
+          <div class="rounded-xl bg-black/35 border border-white/10 p-3 text-xs text-purple-200 space-y-1">
+            <div>लाइव टेस्ट के दिन: <b class="text-amber-300">रविवार, बुधवार और शुक्रवार</b></div>
+            <div>वर्तमान लॉक्ड डिवाइस: <b class="text-amber-300">${settings.lockedDeviceId}</b></div>
+          </div>
+
+          <button type="button" id="toggleLiveEnabledBtn" class="btn-subtle">
+            ${settings.liveEnabled ? "🔴 लाइव टेस्ट बंद करें (अभी चालू है)" : "🟢 लाइव टेस्ट चालू करें (अभी बंद है)"}
+          </button>
+
+          <div>
+            <label for="adminDurationInput" class="block text-xs font-bold text-amber-200 mb-1">लाइव टेस्ट अवधि (मिनट)</label>
+            <input
+              id="adminDurationInput"
+              type="number"
+              min="1"
+              max="240"
+              value="${settings.liveDurationMinutes}"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label for="adminSessionCodeInput" class="block text-xs font-bold text-amber-200 mb-1">सेशन कोड</label>
+            <input
+              id="adminSessionCodeInput"
+              type="text"
+              value="${settings.sessionCode}"
+              placeholder="नया सेशन कोड लिखें"
+              class="field-input"
+            />
+          </div>
+
+          <button type="button" id="lockCurrentDeviceBtn" class="btn-subtle">
+            📱 इस डिवाइस (${currentDeviceId}) को लॉक करें
+          </button>
+
+          <button type="button" id="saveAdminSettingsBtn" class="action-btn btn-wa-green">
+            💾 सेटिंग्स सेव करें
+          </button>
+
+          <button type="button" id="exitAdminPanelBtn" class="btn-subtle">
+            ← होम पेज पर वापस जाएं
+          </button>
+        </div>
+      `;
+    }
+
+    function bindAdminPanelEvents() {
+      const toggleBtn = document.getElementById("toggleLiveEnabledBtn");
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          settings.liveEnabled = !settings.liveEnabled;
+          saveSettings();
+          renderApp();
+          showBanner(settings.liveEnabled ? "🟢 लाइव टेस्ट चालू कर दिया गया।" : "🔴 लाइव टेस्ट बंद कर दिया गया।");
+        });
+      }
+
+      const lockBtn = document.getElementById("lockCurrentDeviceBtn");
+      if (lockBtn) {
+        lockBtn.addEventListener("click", () => {
+          settings.lockedDeviceId = getOrCreateDeviceId();
+          saveSettings();
+          renderApp();
+          showBanner(`📱 डिवाइस लॉक (${settings.lockedDeviceId}) अपडेट हो गया।`);
+        });
+      }
+
+      const saveBtn = document.getElementById("saveAdminSettingsBtn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          const durInput = document.getElementById("adminDurationInput");
+          const codeInput = document.getElementById("adminSessionCodeInput");
+
+          const parsedMin = durInput ? parseInt(durInput.value, 10) : settings.liveDurationMinutes;
+          const nextCode = codeInput ? codeInput.value.trim() : settings.sessionCode;
+
+          if (!Number.isNaN(parsedMin) && parsedMin > 0) {
+            settings.liveDurationMinutes = parsedMin;
+          }
+          if (nextCode) {
+            settings.sessionCode = nextCode;
+          }
+
+          saveSettings();
+          renderApp();
+          showBanner("✅ सेटिंग्स सेव हो गईं!");
+        });
+      }
+
+      const exitBtn = document.getElementById("exitAdminPanelBtn");
+      if (exitBtn) {
+        exitBtn.addEventListener("click", () => {
+          appState.screen = "home";
+          renderApp();
+        });
+      }
+    }
+
+    /**
+     * Main screen renderer with error handling fallback.
+     */
+    function renderApp() {
+      if (!appRoot) return;
+      try {
+        if (appState.screen === "liveGate") {
+          appRoot.innerHTML = renderLiveGateScreen();
+          bindLiveGateEvents();
+        } else if (appState.screen === "quiz") {
+          appRoot.innerHTML = renderQuizScreen();
+          bindQuizEvents();
+        } else if (appState.screen === "result") {
+          appRoot.innerHTML = renderResultScreen();
+          bindResultEvents();
+        } else if (appState.screen === "adminLogin") {
+          appRoot.innerHTML = renderAdminLoginScreen();
+          bindAdminLoginEvents();
+        } else if (appState.screen === "adminPanel") {
+          appRoot.innerHTML = renderAdminPanelScreen();
+          bindAdminPanelEvents();
+        } else {
+          appRoot.innerHTML = renderHomeScreen();
+          bindHomeEvents();
+        }
+      } catch (err) {
+        appRoot.innerHTML = `
+          <div class="violet-card text-center space-y-2">
+            <div class="text-sm font-bold text-amber-300">स्क्रीन रीलोड करें</div>
+            <button type="button" id="recoverAppBtn" class="action-btn btn-free-gold">होम पर जाएं</button>
+          </div>
+        `;
+        const recoverBtn = document.getElementById("recoverAppBtn");
+        if (recoverBtn) {
+          recoverBtn.addEventListener("click", () => {
+            appState.screen = "home";
+            renderApp();
+          });
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      getOrCreateDeviceId();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
